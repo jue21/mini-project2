@@ -128,7 +128,7 @@ SearchResult MiniMax::search(
         */
         State* next = static_cast<State*>(state->next_state(action));
         bool same = next->same_player_as_parent();
-        int raw = eval_ctx(next, depth - 3, history, 1, ctx, p);
+        int raw = eval_ctx(next, depth - 1, history, 1, ctx, p);
         int score = same ? raw : -raw;
         delete next;
 

@@ -140,7 +140,9 @@ class GameApp(EngineManagerMixin, PromotionMixin, DialogsMixin):
 
         self._running = True
 
+    # ------------------------------------------------------------------
     # Mode property -- derived from engine selections
+    # ------------------------------------------------------------------
 
     @property
     def mode(self):
@@ -153,7 +155,9 @@ class GameApp(EngineManagerMixin, PromotionMixin, DialogsMixin):
         else:
             return "human_vs_human"
 
+    # ------------------------------------------------------------------
     # Pause / Undo
+    # ------------------------------------------------------------------
 
     def toggle_analyze(self):
         """Toggle analyze mode on/off. Only allowed when not gaming."""
@@ -222,7 +226,9 @@ class GameApp(EngineManagerMixin, PromotionMixin, DialogsMixin):
         elif self._is_gaming() and not self._paused:
             self._trigger_ai_if_needed()
 
+    # ------------------------------------------------------------------
     # Main loop
+    # ------------------------------------------------------------------
 
     def run(self):
         log.info("Main loop started")
@@ -252,7 +258,9 @@ class GameApp(EngineManagerMixin, PromotionMixin, DialogsMixin):
             except Exception:
                 pass
 
+    # ------------------------------------------------------------------
     # Event handling
+    # ------------------------------------------------------------------
 
     def handle_events(self):
         for event in pygame.event.get():
@@ -337,7 +345,9 @@ class GameApp(EngineManagerMixin, PromotionMixin, DialogsMixin):
         elif key == pygame.K_q:
             self.stop_game()
 
+    # ------------------------------------------------------------------
     # Board interaction
+    # ------------------------------------------------------------------
 
     def _is_human_turn(self):
         if self.ai_thinking:
@@ -454,7 +464,9 @@ class GameApp(EngineManagerMixin, PromotionMixin, DialogsMixin):
             return promo_moves[0]
         return normal_move
 
+    # ------------------------------------------------------------------
     # Move execution
+    # ------------------------------------------------------------------
 
     def execute_move(self, move):
         log.info(f"execute_move: {move}")
@@ -542,7 +554,9 @@ class GameApp(EngineManagerMixin, PromotionMixin, DialogsMixin):
             return  # human's turn
         self.trigger_ai_move()
 
+    # ------------------------------------------------------------------
     # Per-frame update
+    # ------------------------------------------------------------------
 
     def update(self):
         # Force-kill engine if it exceeds the timeout (time-based search only)
@@ -570,11 +584,6 @@ class GameApp(EngineManagerMixin, PromotionMixin, DialogsMixin):
             if move is not None and move in self.game_state.legal_actions:
                 self.ai_depth = depth
                 t0 = time.monotonic()
-                # Brief pause so AI moves aren't instantaneous in the UI
-                try:
-                    time.sleep(_cfg.AI_MOVE_DELAY)
-                except Exception:
-                    pass
                 self.execute_move(move)
                 dt = (time.monotonic() - t0) * 1000
                 log.info(f"execute_move done: {dt:.1f}ms")
@@ -596,7 +605,10 @@ class GameApp(EngineManagerMixin, PromotionMixin, DialogsMixin):
             if elapsed >= _cfg.AI_VS_AI_DELAY:
                 self._trigger_ai_if_needed()
 
+    # ------------------------------------------------------------------
     # Drawing
+    # ------------------------------------------------------------------
+
     def draw(self):
         self.screen.fill(_cfg.COLOR_BG)
 
@@ -650,7 +662,9 @@ class GameApp(EngineManagerMixin, PromotionMixin, DialogsMixin):
 
         pygame.display.flip()
 
+    # ------------------------------------------------------------------
     # New game / settings
+    # ------------------------------------------------------------------
 
     def reset(self):
         """Reset to initial position, clear history, close engines."""

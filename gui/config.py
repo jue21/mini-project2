@@ -103,10 +103,6 @@ DEFAULT_TIMEOUT = 2
 # AI vs AI delay between moves (seconds)
 AI_VS_AI_DELAY = 0.5
 
-# Artificial delay applied just before executing an AI move (seconds)
-# Small default so moves look like the engine is "thinking".
-AI_MOVE_DELAY = 0.25
-
 # FPS
 FPS = 30
 

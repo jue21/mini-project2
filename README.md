@@ -436,5 +436,5 @@ docs/                         # design/reference notes (from the parent project)
 > was derived from, and describes features not present here (other games, NNUE
 > evaluation, additional search algorithms). Treat this README as the source of
 > truth for the current code.
-#   m i n i - p r o j e c t 2  
+#   c h e s s  
  

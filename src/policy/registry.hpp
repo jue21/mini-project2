@@ -3,7 +3,7 @@
  * Algorithm Registry
  *
  * Each algorithm defines:
- *   - search() function
+ *   -  function
  *   - default_params() returning ParamMap
  *   - param_defs() for UCI option advertisement
  *============================================================*/

@@ -103,6 +103,9 @@ DEFAULT_TIMEOUT = 2
 # AI vs AI delay between moves (seconds)
 AI_VS_AI_DELAY = 0.5
 
+# Minimum visible delay after a fast engine reports a move.
+FAST_ENGINE_MOVE_DELAY = 0.45
+
 # FPS
 FPS = 30
 

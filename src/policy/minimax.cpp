@@ -6,7 +6,7 @@
 /*============================================================
  * MiniMax — eval_ctx
  *
- * Negamax without pruning. Caller manages memory.
+ * Negamax with alpha-beta pruning. Caller manages memory.
  *============================================================*/
 int MiniMax::eval_ctx(
     State *state,
@@ -14,7 +14,9 @@ int MiniMax::eval_ctx(
     GameHistory& history,
     int ply,
     SearchContext& ctx,
-    const MMParams& p
+    const MMParams& p,
+    int alpha,
+    int beta
 ){
     ctx.nodes++;
     if(ply > ctx.seldepth){
@@ -62,7 +64,7 @@ int MiniMax::eval_ctx(
         return score;
     }
 
-    /* === Negamax loop === */
+    /* === Negamax loop with alpha-beta pruning === */
     int best_score = M_MAX;
 
     for(auto& action : state->legal_actions){
@@ -74,7 +76,7 @@ int MiniMax::eval_ctx(
 
         // [Hackathon TODO 3-3]
         // search the child one level deeper, look ahead one more ply.
-        int raw = eval_ctx(next, depth - 1, history, ply + 1, ctx, p);
+        int raw = eval_ctx(next, depth - 1, history, ply + 1, ctx, p, -beta, -alpha);
 
         // [Hackathon TODO 3-4]
         // convert raw to the current player's perspective.
@@ -85,6 +87,8 @@ int MiniMax::eval_ctx(
         // [ Hackathon TODO 3-5 ]
         // update best_score if this child is better.
         if(score > best_score) best_score = score;
+        if(score > alpha) alpha = score;
+        if(alpha >= beta) break;
     }
 
     history.pop(state->hash());
@@ -113,7 +117,9 @@ SearchResult MiniMax::search(
     }
 
 
-    int best_score = M_MAX - 10;
+    int alpha = M_MAX;
+    int beta = P_MAX;
+    int best_score = M_MAX;
     int move_index = 0;
     int total_moves = (int)state->legal_actions.size();
 
@@ -128,7 +134,7 @@ SearchResult MiniMax::search(
         */
         State* next = static_cast<State*>(state->next_state(action));
         bool same = next->same_player_as_parent();
-        int raw = eval_ctx(next, depth - 1, history, 1, ctx, p);
+        int raw = eval_ctx(next, depth - 1, history, 1, ctx, p, -beta, -alpha);
         int score = same ? raw : -raw;
         delete next;
 
@@ -143,6 +149,8 @@ SearchResult MiniMax::search(
                 ctx.on_root_update({result.best_move, best_score, depth, move_index + 1, total_moves});
             }
         }
+        if(score > alpha) alpha = score;
+        if(alpha >= beta) break;
         move_index++;
     }
 

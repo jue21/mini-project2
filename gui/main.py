@@ -1,5 +1,6 @@
 """UBGI GUI -- entry point and game loop."""
 
+import os
 import time
 import tkinter as tk
 import argparse
@@ -117,6 +118,10 @@ class GameApp(EngineManagerMixin, PromotionMixin, DialogsMixin):
         self.ai_thinking = False
         self.ai_result = {"move": None, "depth": 0, "ready": False}
         self.ai_depth = None
+        self._pending_ai_move = None
+        self._pending_ai_depth = 0
+        self._pending_ai_ready_at = 0.0
+        self._pending_ai_delay = 0.0
 
         # UCI state
         self.uci_moves = []
@@ -175,6 +180,7 @@ class GameApp(EngineManagerMixin, PromotionMixin, DialogsMixin):
         if not self._is_gaming():
             return
         self._paused = False
+        self._clear_pending_ai_move()
         if self.ai_thinking:
             # Force stop current search
             for attr in ("white_uci_engine", "black_uci_engine"):
@@ -193,10 +199,27 @@ class GameApp(EngineManagerMixin, PromotionMixin, DialogsMixin):
         """True when a game was explicitly started and not yet finished/stopped."""
         return self._game_started and self.game_result is None
 
+    def _clear_pending_ai_move(self):
+        self._pending_ai_move = None
+        self._pending_ai_depth = 0
+        self._pending_ai_ready_at = 0.0
+        self._pending_ai_delay = 0.0
+
+    def _move_display_delay_for_side(self, side):
+        """Return a short visible delay for the fast-looking presets."""
+        engine_path = side.get("engine")
+        if not engine_path:
+            return 0.0
+        engine_name = os.path.splitext(os.path.basename(engine_path))[0].lower()
+        if "weak" in engine_name or "minichess" in engine_name:
+            return _cfg.FAST_ENGINE_MOVE_DELAY
+        return 0.0
+
     def undo_move(self):
         if not self._undo_stack:
             return
         # Stop AI if thinking
+        self._clear_pending_ai_move()
         if self.ai_thinking:
             for attr in ("white_uci_engine", "black_uci_engine"):
                 eng = getattr(self, attr, None)
@@ -350,7 +373,7 @@ class GameApp(EngineManagerMixin, PromotionMixin, DialogsMixin):
     # ------------------------------------------------------------------
 
     def _is_human_turn(self):
-        if self.ai_thinking:
+        if self.ai_thinking or self._pending_ai_move is not None:
             return False
         # Not gaming (stopped, game over, or no engines) → always allow clicks
         if not self._is_gaming():
@@ -545,6 +568,7 @@ class GameApp(EngineManagerMixin, PromotionMixin, DialogsMixin):
             not self._game_started
             or self.game_result is not None
             or self.ai_thinking
+            or self._pending_ai_move is not None
             or self._paused
         ):
             return
@@ -559,6 +583,33 @@ class GameApp(EngineManagerMixin, PromotionMixin, DialogsMixin):
     # ------------------------------------------------------------------
 
     def update(self):
+        if self._pending_ai_move is not None:
+            if time.time() - self._pending_ai_ready_at < self._pending_ai_delay:
+                return
+
+            move = self._pending_ai_move
+            depth = self._pending_ai_depth
+            self._clear_pending_ai_move()
+            self.ai_thinking = False
+            log.info(f"AI result ready: move={move} depth={depth}")
+
+            # Discard stale results if game was reset/stopped
+            if not self._game_started:
+                return
+
+            if move is not None and move in self.game_state.legal_actions:
+                self.ai_depth = depth
+                t0 = time.monotonic()
+                self.execute_move(move)
+                dt = (time.monotonic() - t0) * 1000
+                log.info(f"execute_move done: {dt:.1f}ms")
+                self._last_ai_time = time.time()
+            else:
+                log.info(f"AI move invalid or None: {move}")
+                loser = self.game_state.player
+                self.game_result = "p1_wins" if loser == 0 else "p0_wins"
+            return
+
         # Force-kill engine if it exceeds the timeout (time-based search only)
         if self.ai_thinking and not self.ai_result.get("ready"):
             player = self.game_state.player
@@ -574,6 +625,16 @@ class GameApp(EngineManagerMixin, PromotionMixin, DialogsMixin):
             move = self.ai_result["move"]
             depth = self.ai_result["depth"]
             self.ai_result = {"move": None, "depth": 0, "ready": False}
+            move_delay = self._move_display_delay_for_side(
+                self.white if self.game_state.player == 0 else self.black
+            )
+            if move_delay > 0.0:
+                self._pending_ai_move = move
+                self._pending_ai_depth = depth
+                self._pending_ai_ready_at = time.time()
+                self._pending_ai_delay = move_delay
+                return
+
             self.ai_thinking = False
             log.info(f"AI result ready: move={move} depth={depth}")
 
@@ -693,6 +754,7 @@ class GameApp(EngineManagerMixin, PromotionMixin, DialogsMixin):
         self.ai_thinking = False
         self.ai_result = {"move": None, "depth": 0, "ready": False}
         self.ai_depth = None
+        self._clear_pending_ai_move()
         self.uci_moves = []
         self.search_info = {}
         self._last_ai_time = 0.0

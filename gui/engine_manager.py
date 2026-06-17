@@ -312,6 +312,8 @@ class EngineManagerMixin:
 
         self.ai_thinking = True
         self.ai_result = {"move": None, "depth": 0, "ready": False}
+        if hasattr(self, "_clear_pending_ai_move"):
+            self._clear_pending_ai_move()
         self.search_info = {}
         self._ai_start_time = time.time()
 
